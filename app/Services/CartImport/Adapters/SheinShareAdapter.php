@@ -44,6 +44,15 @@ class SheinShareAdapter implements CartSourceAdapter
             || str_contains(strtolower($url), 'cart_share=1')
             || str_contains(strtolower($url), 'onelink.shein.com');
         if (! $isSharedCart) {
+            $apiItem = app(\App\Services\CartImport\SheinSearchApi::class)->item($url);
+            if ($apiItem !== null) {
+                return ImportResult::needsReview(
+                    'تم جلب سعر المنتج عبر SearchAPI؛ السعر تقديري وليس سعر حساب الشراء المؤكد.',
+                    items: [$apiItem],
+                    currency: 'USD',
+                    meta: array_merge($shareMeta, ['source' => 'shein_searchapi', 'price_source' => 'shein_searchapi_estimate', 'account_price_verified' => false, 'pricing_country_verified' => false, 'items_count' => 1])
+                );
+            }
             try {
                 $response = $this->fetch($url);
                 $httpStatus = $response->status();
