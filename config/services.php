@@ -2,6 +2,11 @@
 
 return [
     'cart_import' => [
+        'searchapi' => [
+            'enabled' => env('SHEIN_SEARCHAPI_ENABLED', false),
+            'key' => env('SEARCHAPI_KEY'),
+            'domain' => env('SHEIN_SEARCHAPI_DOMAIN', 'us.shein.com'),
+        ],
         'timeout' => (int) env('CART_IMPORT_TIMEOUT', 12),
         'shein_browser' => [
             'enabled' => filter_var(env('SHEIN_BROWSER_ENABLED', true), FILTER_VALIDATE_BOOL),
