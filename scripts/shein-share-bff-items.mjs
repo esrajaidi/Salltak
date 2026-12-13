@@ -111,3 +111,19 @@ export function parseSheinShareBff(payload, {
     aePriceVerified: expectedCountry === 'AE' && aeEvidenceCount === candidateCount && candidateCount > 0,
   };
 }
+
+export function preferSheinShareSnapshot(current, next) {
+  if (!next?.bound) return false;
+  if (!current?.bound) return true;
+  const score = s => [
+    Number(s.items.length > 0),
+    Number(s.items.length > 0 && s.missingUsdPriceCount === 0 && s.items.length === s.candidateCount),
+    Number(s.aePriceVerified === true),
+    s.items.length,
+  ];
+  const a = score(current), b = score(next);
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return b[i] > a[i];
+  }
+  return false;
+}

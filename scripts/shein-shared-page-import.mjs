@@ -3,7 +3,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { chromium } from 'playwright-chromium';
 import { summarizeShareEvidence } from './shein-share-evidence.mjs';
-import { parseSheinShareBff } from './shein-share-bff-items.mjs';
+import { parseSheinShareBff, preferSheinShareSnapshot } from './shein-share-bff-items.mjs';
 import { PRICING_COUNTRY, trustedShareHost, uaeSharedLandingUrl, uaeShareRequest } from './shein-ae-pricing.mjs';
 import { landingFromOnelinkHtml } from './shein-onelink-landing.mjs';
 import { requestFailureCategory } from './shein-request-failure.mjs';
@@ -318,22 +318,22 @@ if (!allowed(targetUrl)) {
     let bffBoundResponseCount = 0;
     let bffAePriceVerified = false;
     let boundBffResponseHost = '';
+    let selectedBffSnapshot = null;
     const captureBoundBff = (parsed, sourceUrl = '') => {
       if (!parsed.bound) return;
+      bffBoundResponseCount++;
+      if (!preferSheinShareSnapshot(selectedBffSnapshot, parsed)) return;
+      selectedBffSnapshot = parsed;
+      // Keep rows, counters, host and price evidence from the same response.
+      boundBffResponseHost = '';
       try {
         const responseHost = new URL(sourceUrl).hostname.toLowerCase();
         if (responseHost === 'www.shein.com' || responseHost === 'm.shein.com') {
           boundBffResponseHost = responseHost;
         }
       } catch {}
-      bffBoundResponseCount++;
-      // Verified AE price rows always take precedence over an unverified
-      // response. Never merge two regional price lists indiscriminately.
-      if (bffAePriceVerified && !parsed.aePriceVerified) return;
-      if (parsed.aePriceVerified && !bffAePriceVerified) {
-        bffSharedRows.clear();
-        bffAePriceVerified = true;
-      }
+      bffSharedRows.clear();
+      bffAePriceVerified = parsed.aePriceVerified;
       bffCandidateCount = parsed.candidateCount;
       bffMissingUsdPriceCount = parsed.missingUsdPriceCount;
       for (const item of parsed.items) {
@@ -858,7 +858,7 @@ if (!allowed(targetUrl)) {
         inspected_response_count:inspectedResponseCount,
       };
 
-      if (bffSharedRows.size > 0 && bffMissingUsdPriceCount === 0) {
+      if (bffSharedRows.size > 0 && bffMissingUsdPriceCount === 0 && bffSharedRows.size === bffCandidateCount) {
         out({
           ok:true, status:bffAePriceVerified ? 'loaded' : 'ae_price_unverified',
           message:bffAePriceVerified
